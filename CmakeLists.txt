@@ -1,0 +1,108 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(rankingMicroservice LANGUAGES CXX)
+
+# Options
+option(BUILD_TESTS "Build testRanking executable" ON)
+option(USE_SYSTEM_JSON "Prefer system-installed nlohmann_json (ON) or bundled header in include/nlohmann (OFF)" ON)
+
+# Paths
+set(PROJECT_ROOT ${CMAKE_SOURCE_DIR})
+set(PROJECT_INCLUDE_DIR ${PROJECT_ROOT}/include)
+set(PROJECT_SRC_DIR ${PROJECT_ROOT}/src)
+set(PROJECT_EXAMPLES_DIR ${PROJECT_ROOT}/examples)
+set(PROJECT_TESTS_DIR ${PROJECT_ROOT}/tests)
+
+# Compiler
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+# Find packages
+find_package(Threads REQUIRED)
+find_package(SQLite3 REQUIRED)
+
+if(USE_SYSTEM_JSON)
+  find_package(nlohmann_json QUIET)
+  if(nlohmann_json_FOUND)
+    message(STATUS "Using system nlohmann_json package")
+  else()
+    message(STATUS "nlohmann_json not found via package config; falling back to bundled header")
+    set(USE_SYSTEM_JSON OFF)
+  endif()
+endif()
+
+# Core library sources (src/)
+set(RANKING_SOURCES
+  ${PROJECT_SRC_DIR}/ranking.cpp
+  ${PROJECT_SRC_DIR}/sqliteStorage.cpp
+)
+
+add_library(ranking_lib STATIC ${RANKING_SOURCES})
+
+target_include_directories(ranking_lib
+  PUBLIC
+    $<BUILD_INTERFACE:${PROJECT_INCLUDE_DIR}>
+)
+
+target_link_libraries(ranking_lib
+  PUBLIC
+    Threads::Threads
+    ${SQLite3_LIBRARIES}
+)
+
+if(nlohmann_json_FOUND)
+  target_link_libraries(ranking_lib PUBLIC nlohmann_json::nlohmann_json)
+endif()
+
+# Demo server (examples/demoServer.cpp + src/HTTPserver.cpp)
+set(DEMO_SOURCE ${PROJECT_EXAMPLES_DIR}/demoServer.cpp)
+if(EXISTS ${DEMO_SOURCE})
+  message(STATUS "Using demo source: ${DEMO_SOURCE}")
+  add_executable(demoServer ${DEMO_SOURCE} ${PROJECT_SRC_DIR}/HTTPserver.cpp)
+  target_include_directories(demoServer PRIVATE ${PROJECT_INCLUDE_DIR})
+  target_link_libraries(demoServer PRIVATE ranking_lib)
+else()
+  message(WARNING "examples/demoServer.cpp not found; demoServer target skipped.")
+endif()
+
+# Test executable (tests/testRanking.cpp)
+set(TEST_SOURCE ${PROJECT_TESTS_DIR}/testRanking.cpp)
+if(EXISTS ${TEST_SOURCE} AND BUILD_TESTS)
+  message(STATUS "Using test source: ${TEST_SOURCE}")
+  add_executable(testRanking ${TEST_SOURCE})
+  target_include_directories(testRanking PRIVATE ${PROJECT_INCLUDE_DIR})
+  target_link_libraries(testRanking PRIVATE ranking_lib)
+else()
+  if(NOT BUILD_TESTS)
+    message(STATUS "BUILD_TESTS=OFF; skipping testRanking target.")
+  else()
+    message(WARNING "tests/testRanking.cpp not found; skipping testRanking target.")
+  endif()
+endif()
+
+# Bundled JSON fallback note
+if(NOT nlohmann_json_FOUND)
+  if(NOT USE_SYSTEM_JSON)
+    message(STATUS "Expecting bundled header at ${PROJECT_INCLUDE_DIR}/nlohmann/json.hpp")
+  else()
+    message(WARNING "USE_SYSTEM_JSON=ON but nlohmann_json not found; set USE_SYSTEM_JSON=OFF or install nlohmann_json")
+  endif()
+endif()
+
+# Install (optional)
+install(TARGETS ranking_lib demoServer
+  ARCHIVE DESTINATION lib
+  RUNTIME DESTINATION bin
+  LIBRARY DESTINATION lib
+)
+
+# Summary
+message(STATUS "Project root: ${PROJECT_ROOT}")
+message(STATUS "Include dir: ${PROJECT_INCLUDE_DIR}")
+message(STATUS "Source dir: ${PROJECT_SRC_DIR}")
+message(STATUS "Examples dir: ${PROJECT_EXAMPLES_DIR}")
+message(STATUS "Tests dir: ${PROJECT_TESTS_DIR}")
+message(STATUS "Build tests: ${BUILD_TESTS}")
+message(STATUS "Using system json: ${USE_SYSTEM_JSON}")
+

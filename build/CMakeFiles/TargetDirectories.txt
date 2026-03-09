@@ -1,0 +1,6 @@
+C:/Users/butle/rankingMicroservice/build/CMakeFiles/ranking_lib.dir
+C:/Users/butle/rankingMicroservice/build/CMakeFiles/demoServer.dir
+C:/Users/butle/rankingMicroservice/build/CMakeFiles/testRanking.dir
+C:/Users/butle/rankingMicroservice/build/CMakeFiles/INSTALL.dir
+C:/Users/butle/rankingMicroservice/build/CMakeFiles/ALL_BUILD.dir
+C:/Users/butle/rankingMicroservice/build/CMakeFiles/ZERO_CHECK.dir

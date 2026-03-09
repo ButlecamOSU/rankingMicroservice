@@ -1,0 +1,10 @@
+^C:\USERS\BUTLE\RANKINGMICROSERVICE\CMAKELISTS.TXT
+setlocal
+"C:\Program Files\CMake\bin\cmake.exe" -SC:/Users/butle/rankingMicroservice -BC:/Users/butle/rankingMicroservice/build --check-stamp-file C:/Users/butle/rankingMicroservice/build/CMakeFiles/generate.stamp
+if %errorlevel% neq 0 goto :cmEnd
+:cmEnd
+endlocal & call :cmErrorLevel %errorlevel% & goto :cmDone
+:cmErrorLevel
+exit /b %1
+:cmDone
+if %errorlevel% neq 0 goto :VCEnd
